@@ -1,0 +1,269 @@
+import java.util.Scanner;
+
+public class Main {
+
+    public static void main(String[] args) {
+
+        Scanner input = new Scanner(System.in);
+
+        Product p1 = new Product(1, "Laptop", 50000, 10);
+        Product p2 = new Product(2, "Mouse", 500, 50);
+        Product p3 = new Product(3, "Keyboard", 1000, 20);
+
+            System.out.println("\n===== Menu =====");
+            System.out.println("1. Create New Bill");
+            System.out.println("2. Exit");
+            System.out.print("Enter Choice: ");
+
+            int choice = input.nextInt();
+
+            switch (choice) {
+
+                case 1:
+
+                    System.out.print("Enter Customer ID: ");
+                    int cId = input.nextInt();
+
+                    input.nextLine();
+
+                    System.out.print("Enter Customer Name: ");
+                    String cName = input.nextLine();
+
+                    System.out.println("\nCustomer Type");
+                    System.out.println("1. Regular Customer");
+                    System.out.println("2. Premium Customer");
+                    System.out.print("Enter Choice: ");
+                    int type = input.nextInt();
+
+                    Customer customer;
+
+                    if (type == 1) {
+                        customer = new RegularCustomer(cId, cName);
+                    } else {
+                        customer = new PremiumCustomer(cId, cName);
+                    }
+
+                    System.out.println("\nAvailable Products");
+                    p1.displayProduct();
+                    p2.displayProduct();
+                    p3.displayProduct();
+
+                    System.out.print("\nSelect Product ID: ");
+                    int productChoice = input.nextInt();
+
+                    Product selected = null;
+
+                    switch (productChoice) {
+                        case 1:
+                            selected = p1;
+                            break;
+                        case 2:
+                            selected = p2;
+                            break;
+                        case 3:
+                            selected = p3;
+                            break;
+                        default:
+                            System.out.println("Invalid Product!");
+                            continue;
+                    }
+
+                    System.out.print("Enter Quantity: ");
+                    int qty = input.nextInt();
+
+                    if (qty > selected.stock) {
+                        System.out.println("Insufficient Stock!");
+                        continue;
+                    }
+
+                    Bill bill = new Bill(customer, selected, qty);
+
+                    double finalAmount = bill.generateBill();
+
+                    selected.stock -= qty;
+
+                    System.out.println("\nPayment Mode");
+                    System.out.println("1. UPI");
+                    System.out.println("2. Cash");
+                    System.out.println("3. Card");
+                    System.out.print("Choose: ");
+
+                    int payChoice = input.nextInt();
+
+                    Payment payment;
+
+                    switch (payChoice) {
+
+                        case 1:
+                            payment = new UPI(finalAmount);
+                            break;
+
+                        case 2:
+                            payment = new Cash(finalAmount);
+                            break;
+
+                        case 3:
+                            payment = new Card(finalAmount);
+                            break;
+
+                        default:
+                            System.out.println("Invalid Payment Mode");
+                            continue;
+                    }
+
+                    System.out.println("\n========== BILL ==========");
+                    System.out.println("Customer ID   : " + cId);
+                    System.out.println("Customer Name : " + cName);
+                    System.out.println("Product       : " + selected.name);
+                    System.out.println("Price         : Rs." + selected.price);
+                    System.out.println("Quantity      : " + qty);
+                    System.out.println("Amount        : Rs." + (selected.price * qty));
+                    System.out.println("Final Amount  : Rs." + finalAmount);
+
+                    payment.calculateFee();
+
+                    System.out.println("==========================");
+
+                    break;
+
+                case 2:
+                    System.out.println("Thank You!");
+                    System.exit(0);
+
+                default:
+                    System.out.println("Invalid Choice");
+            }
+    }
+}
+
+class Product {
+
+    int id;
+    String name;
+    double price;
+    int stock;
+
+    Product(int id, String name, double price, int stock) {
+        this.id = id;
+        this.name = name;
+        this.price = price;
+        this.stock = stock;
+    }
+
+    void displayProduct() {
+        System.out.println(id + ". " + name +
+                " | Price: Rs." + price +
+                " | Stock: " + stock);
+    }
+}
+
+abstract class Customer {
+
+    int customerId;
+    String name;
+
+    Customer(int customerId, String name) {
+        this.customerId = customerId;
+        this.name = name;
+    }
+
+    abstract double discountRate(double amount);
+}
+
+class RegularCustomer extends Customer {
+
+    RegularCustomer(int customerId, String name) {
+        super(customerId, name);
+    }
+
+    @Override
+    double discountRate(double amount) {
+        return amount - (amount * 0.05);
+    }
+}
+
+class PremiumCustomer extends Customer {
+
+    PremiumCustomer(int customerId, String name) {
+        super(customerId, name);
+    }
+
+    @Override
+    double discountRate(double amount) {
+        return amount - (amount * 0.15);
+    }
+}
+
+class Bill {
+
+    Customer customer;
+    Product product;
+    int quantity;
+
+    Bill(Customer customer, Product product, int quantity) {
+        this.customer = customer;
+        this.product = product;
+        this.quantity = quantity;
+    }
+
+    double generateBill() {
+
+        double total = product.price * quantity;
+
+        return customer.discountRate(total);
+    }
+}
+
+abstract class Payment {
+
+    double amount;
+
+    Payment(double amount) {
+        this.amount = amount;
+    }
+
+    abstract void calculateFee();
+}
+
+class UPI extends Payment {
+
+    UPI(double amount) {
+        super(amount);
+    }
+
+    @Override
+    void calculateFee() {
+        System.out.println("Payment Mode : UPI");
+        System.out.println("Amount Paid  : Rs." + amount);
+    }
+}
+
+class Cash extends Payment {
+
+    Cash(double amount) {
+        super(amount);
+    }
+
+    @Override
+    void calculateFee() {
+        System.out.println("Payment Mode : Cash");
+        System.out.println("Amount Paid  : Rs." + amount);
+    }
+}
+
+class Card extends Payment {
+
+    Card(double amount) {
+        super(amount);
+    }
+
+    @Override
+    void calculateFee() {
+
+        double fee = amount * 0.02;
+
+        System.out.println("Payment Mode : Card");
+        System.out.println("Transaction Fee : Rs." + fee);
+        System.out.println("Total Paid   : Rs." + (amount + fee));
+    }
+}
